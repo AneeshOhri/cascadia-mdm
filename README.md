@@ -54,3 +54,8 @@ docker run --rm -p 8000:8000 -v cascadia-state:/app/state cascadia-mdm
 ```
 
 The container ingests the bundled synthetic exports idempotently before starting the API. See `k8s.yaml` for a minimal deployment template.
+
+
+### Browser-friendly admin status page
+
+`GET /admin/status` can be opened directly in a browser. If `X-Tenant-ID` is not supplied, it uses `DEFAULT_TENANT` (default: `cascadia-demo`). Set `DEFAULT_TENANT` in Render to select the tenant shown on this page. Other API endpoints continue to require `X-Tenant-ID`.
