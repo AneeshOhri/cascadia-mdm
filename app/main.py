@@ -112,7 +112,12 @@ async def ingest(files: list[UploadFile] = File(...), tenant_id: str = Depends(c
     return {"run_id": run_id, "files": results}
 
 @app.get("/admin/status", response_class=HTMLResponse)
-def admin_status(tenant_id: str = Depends(context)):
+def admin_status(tenant_id: Optional[str] = Header(None, alias="X-Tenant-ID")):
+    # Browser-friendly demo: use DEFAULT_TENANT when the header is omitted.
+    # Other protected endpoints still require X-Tenant-ID through context().
+    tenant_id = tenant_id or os.getenv("DEFAULT_TENANT", "cascadia-demo")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", tenant_id):
+        raise HTTPException(400, "Invalid tenant")
     with connect() as conn:
         member_count = conn.execute("SELECT COUNT(*) FROM members WHERE tenant_id=?", (tenant_id,)).fetchone()[0]
         file_count = conn.execute("SELECT COUNT(*) FROM ingest_files WHERE tenant_id=?", (tenant_id,)).fetchone()[0]
