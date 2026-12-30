@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cascadia-api
+type: Opaque
+stringData:
+  API_KEY: "replace-me"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cascadia-state
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cascadia-mdm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: cascadia-mdm }
+  template:
+    metadata:
+      labels: { app: cascadia-mdm }
+    spec:
+      containers:
+        - name: api
+          image: cascadia-mdm:latest
+          ports: [{ containerPort: 8000 }]
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: { name: cascadia-api, key: API_KEY }
+            - name: DATABASE_PATH
+              value: /app/state/cascadia.db
+          volumeMounts:
+            - { name: state, mountPath: /app/state }
+          readinessProbe:
+            httpGet: { path: /ready, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 1, memory: 512Mi }
+      volumes:
+        - name: state
+          persistentVolumeClaim: { claimName: cascadia-state }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cascadia-mdm
+spec:
+  selector: { app: cascadia-mdm }
+  ports: [{ port: 80, targetPort: 8000 }]
