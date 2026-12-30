@@ -23,9 +23,11 @@ def startup():
     init_db()
 
 
-def context(x_tenant_id: str = Header(..., alias="X-Tenant-ID"), x_api_key: str = Header(..., alias="X-API-Key")):
-    expected = os.getenv("API_KEY", "local-dev-key")
-    if x_api_key != expected:
+def context(x_tenant_id: str = Header(..., alias="X-Tenant-ID"), x_api_key: Optional[str] = Header(None, alias="X-API-Key")):
+    # Demo mode: authentication is disabled when API_KEY is unset or empty.
+    # Set API_KEY in production to require the X-API-Key header.
+    expected = os.getenv("API_KEY")
+    if expected and x_api_key != expected:
         raise HTTPException(401, "Invalid API key")
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", x_tenant_id or ""):
         raise HTTPException(400, "Invalid tenant")
